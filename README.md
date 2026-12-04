@@ -1,6 +1,34 @@
 # COVID-19 Early Outbreak Dashboard
 
-This browser-based application loads data from `covid-19.json`. Select a country to view its confirmed cases over time in a line chart.
+This browser-based application loads data from `covid-19.json`. Select a country to view the latest reported confirmed, death, recovered, and active case totals, cumulative trends, and the increase in confirmed cases between observations.
+
+## Chart library
+
+The dashboard uses Chart.js because it supports both line and bar charts in a lightweight browser-based setup, without requiring a build process. Its responsive chart options help the visualizations fit different screen widths.
+
+## Calculations
+
+- Active cases are calculated from the latest record as confirmed cases minus deaths minus recoveries.
+- The new confirmed cases chart subtracts the previous available observation's cumulative confirmed total from the current observation's total. The first observation is shown as zero because there is no previous record.
+- The dataset contains observations on selected dates, not daily records. Therefore, the bar chart shows increases since the previous observation, not exact daily case counts.
+- The date controls filter the displayed observations. Metric cards show the latest record within the selected date range. In the bar chart, a range's first displayed bar still compares against the previous available observation, even if it falls before the selected start date.
+
+## Data notes
+
+- The supplied China records show confirmed cases increasing from 75,569 on February 20, 2020 to 81,554 on March 31, 2020. They do not show a February peak, so that requested screenshot cannot be supported by this dataset.
+- South Africa's first supplied observation is March 5, 2020, with one confirmed case.
+
+## Testing evidence
+
+The dashboard was checked in a browser for all five country selections, country-specific metric and chart updates, date filtering, interval-increase calculations, and responsive layouts.
+
+- [Italy: latest metrics](screenshots/italy-march-growth.png)
+- [Italy: cumulative trends showing March growth](screenshots/italy-cumulative-trends.png)
+- [Italy: March 10 increase of 9,021 since the previous observation](screenshots/italy-daily-increase-example.png)
+- [South Africa: March 5 first-observation tooltip showing one confirmed case](screenshots/south-africa-first-case.png)
+- [China: cumulative trends from the supplied data](screenshots/china-provided-observations.png) (the supplied data does not show a February peak)
+
+For Italy, the interval increases shown by the supplied records are 280, 845, 9,021, 36,872, and 58,771. These are differences between observation dates, not daily totals.
 
 ## What you need
 

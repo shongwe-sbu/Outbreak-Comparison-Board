@@ -18,12 +18,46 @@
       <option>Loading countries...</option>
     </select>
 
+    <div class="date-filter">
+      <label for="startDate">From</label>
+      <input id="startDate" type="date" disabled>
+
+      <label for="endDate">To</label>
+      <input id="endDate" type="date" disabled>
+    </div>
+
     <p id="statusMessage" role="status">Loading data...</p>
 
+    <section class="metrics" aria-label="Latest reported metrics">
+      <article class="metric-card">
+        <h2>Confirmed</h2>
+        <p id="confirmedValue">—</p>
+      </article>
+      <article class="metric-card">
+        <h2>Deaths</h2>
+        <p id="deathsValue">—</p>
+      </article>
+      <article class="metric-card">
+        <h2>Recovered</h2>
+        <p id="recoveredValue">—</p>
+      </article>
+      <article class="metric-card">
+        <h2>Active</h2>
+        <p id="activeValue">—</p>
+      </article>
+    </section>
+
     <section class="chart-section">
-      <h2>Confirmed cases over time</h2>
+      <h2>Cases, deaths and recoveries over time</h2>
       <div class="chart-container">
         <canvas id="casesChart"></canvas>
+      </div>
+    </section>
+
+    <section class="chart-section">
+      <h2>New confirmed cases since previous observation</h2>
+      <div class="chart-container">
+        <canvas id="dailyCasesChart"></canvas>
       </div>
     </section>
   </main>

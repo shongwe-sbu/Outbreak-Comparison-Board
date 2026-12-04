@@ -1,9 +1,19 @@
 const countrySelect = document.querySelector("#countrySelect");
+const startDateInput = document.querySelector("#startDate");
+const endDateInput = document.querySelector("#endDate");
 const statusMessage = document.querySelector("#statusMessage");
 const chartCanvas = document.querySelector("#casesChart");
+const dailyCasesCanvas = document.querySelector("#dailyCasesChart");
+const confirmedValue = document.querySelector("#confirmedValue");
+const deathsValue = document.querySelector("#deathsValue");
+const recoveredValue = document.querySelector("#recoveredValue");
+const activeValue = document.querySelector("#activeValue");
 
 let countries = [];
 let casesChart;
+let dailyCasesChart;
+
+const numberFormatter = new Intl.NumberFormat();
 
 function populateCountryOptions() {
   countrySelect.replaceChildren();
@@ -18,23 +28,95 @@ function populateCountryOptions() {
   countrySelect.disabled = false;
 }
 
-function renderConfirmedChart() {
+function resetDateRange(country) {
+  const dates = country.data.map((record) => record.date).sort();
+  const firstDate = dates[0];
+  const lastDate = dates[dates.length - 1];
+
+  startDateInput.min = firstDate;
+  startDateInput.max = lastDate;
+  startDateInput.value = firstDate;
+  startDateInput.disabled = false;
+
+  endDateInput.min = firstDate;
+  endDateInput.max = lastDate;
+  endDateInput.value = lastDate;
+  endDateInput.disabled = false;
+}
+
+function clearMetrics() {
+  confirmedValue.textContent = "—";
+  deathsValue.textContent = "—";
+  recoveredValue.textContent = "—";
+  activeValue.textContent = "—";
+}
+
+function renderDashboard() {
   const selectedCountry = countries.find(
     (country) => country.country === countrySelect.value
   );
 
-  if (!selectedCountry || !Array.isArray(selectedCountry.data) || selectedCountry.data.length === 0) {
+  if (
+    !selectedCountry ||
+    !Array.isArray(selectedCountry.data) ||
+    selectedCountry.data.length === 0
+  ) {
     statusMessage.textContent = "No data is available for this country.";
     return;
   }
 
-  const records = selectedCountry.data;
-  const labels = records.map((record) => record.date);
-  const confirmedCases = records.map((record) => Number(record.confirmed));
+  const records = selectedCountry.data
+    .map((record) => ({
+      ...record,
+      timestamp: Date.parse(record.date),
+      confirmed: Number(record.confirmed),
+      deaths: Number(record.deaths),
+      recovered: Number(record.recovered)
+    }))
+    .sort((a, b) => a.timestamp - b.timestamp);
 
-  if (labels.some((date) => !date) || confirmedCases.some((value) => !Number.isFinite(value))) {
-    statusMessage.textContent = "The country data is missing valid dates or confirmed-case values.";
+  if (records.some((record) =>
+    !Number.isFinite(record.timestamp) ||
+    !Number.isFinite(record.confirmed) ||
+    !Number.isFinite(record.deaths) ||
+    !Number.isFinite(record.recovered)
+  )) {
+    statusMessage.textContent =
+      "The country data is missing valid dates or case values.";
     return;
+  }
+
+  if (startDateInput.value > endDateInput.value) {
+    statusMessage.textContent = "The start date must be on or before the end date.";
+    return;
+  }
+
+  const allConfirmedCases = records.map((record) => record.confirmed);
+  const allDailyNewCases = allConfirmedCases.map((cases, index) =>
+    index === 0 ? 0 : cases - allConfirmedCases[index - 1]
+  );
+  const visibleRecords = records
+    .map((record, index) => ({ record, index }))
+    .filter(({ record }) =>
+      record.date >= startDateInput.value && record.date <= endDateInput.value
+    );
+  const filteredRecords = visibleRecords.map(({ record }) => record);
+  const labels = filteredRecords.map((record) => record.date);
+  const confirmedCases = filteredRecords.map((record) => record.confirmed);
+  const deaths = filteredRecords.map((record) => record.deaths);
+  const recoveries = filteredRecords.map((record) => record.recovered);
+  const dailyNewCases = visibleRecords.map(({ index }) => allDailyNewCases[index]);
+  const latestRecord = filteredRecords[filteredRecords.length - 1];
+
+  if (latestRecord) {
+    confirmedValue.textContent = numberFormatter.format(latestRecord.confirmed);
+    deathsValue.textContent = numberFormatter.format(latestRecord.deaths);
+    recoveredValue.textContent = numberFormatter.format(latestRecord.recovered);
+    activeValue.textContent = numberFormatter.format(
+      latestRecord.confirmed - latestRecord.deaths - latestRecord.recovered
+    );
+  } else {
+    clearMetrics();
   }
 
   if (!casesChart) {
@@ -42,29 +124,117 @@ function renderConfirmedChart() {
       type: "line",
       data: {
         labels,
-        datasets: [{
-          label: "Confirmed cases",
-          data: confirmedCases,
-          borderColor: "#eb2525",
-          backgroundColor: "rgba(235, 37, 192, 0.15)",
-          fill: true,
-          tension: 0.2
-        }]
+        datasets: [
+          {
+            label: "Confirmed cases",
+            data: confirmedCases,
+            borderColor: "#dc2626",
+            tension: 0.2
+          },
+          {
+            label: "Deaths",
+            data: deaths,
+            borderColor: "#374151",
+            tension: 0.2
+          },
+          {
+            label: "Recoveries",
+            data: recoveries,
+            borderColor: "#16a34a",
+            tension: 0.2
+          }
+        ]
       },
       options: {
         responsive: true,
-        maintainAspectRatio: false
+        maintainAspectRatio: false,
+        interaction: {
+          mode: "index",
+          intersect: false
+        },
+        scales: {
+          x: {
+            title: {
+              display: true,
+              text: "Date"
+            }
+          },
+          y: {
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: "People"
+            }
+          }
+        }
       }
     });
   } else {
     casesChart.data.labels = labels;
     casesChart.data.datasets[0].data = confirmedCases;
+    casesChart.data.datasets[1].data = deaths;
+    casesChart.data.datasets[2].data = recoveries;
     casesChart.update();
   }
 
-  statusMessage.textContent = "";
+  if (!dailyCasesChart) {
+    dailyCasesChart = new Chart(dailyCasesCanvas, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [{
+          label: "Increase since previous observation",
+          data: dailyNewCases,
+          backgroundColor: "#2563eb"
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: {
+            title: {
+              display: true,
+              text: "Date"
+            }
+          },
+          y: {
+            beginAtZero: true,
+            title: {
+              display: true,
+              text: "New confirmed cases"
+            }
+          }
+        }
+      }
+    });
+  } else {
+    dailyCasesChart.data.labels = labels;
+    dailyCasesChart.data.datasets[0].data = dailyNewCases;
+    dailyCasesChart.update();
+  }
 
-  console.table(records);
+  statusMessage.textContent = latestRecord
+    ? ""
+    : "No observations are available in the selected date range.";
+
+  console.table(filteredRecords);
+}
+
+function handleCountryChange() {
+  const selectedCountry = countries.find(
+    (country) => country.country === countrySelect.value
+  );
+
+  if (
+    selectedCountry &&
+    Array.isArray(selectedCountry.data) &&
+    selectedCountry.data.length > 0
+  ) {
+    resetDateRange(selectedCountry);
+  }
+
+  renderDashboard();
 }
 
 async function loadData() {
@@ -88,12 +258,15 @@ async function loadData() {
       ? "China"
       : countries[0].country;
 
-    renderConfirmedChart();
+    resetDateRange(countries.find((country) => country.country === countrySelect.value));
+    renderDashboard();
   } catch (error) {
     statusMessage.textContent = "Could not load the COVID-19 data. Check the browser console.";
     console.error(error);
   }
 }
 
-countrySelect.addEventListener("change", renderConfirmedChart);
+countrySelect.addEventListener("change", handleCountryChange);
+startDateInput.addEventListener("change", renderDashboard);
+endDateInput.addEventListener("change", renderDashboard);
 loadData();
