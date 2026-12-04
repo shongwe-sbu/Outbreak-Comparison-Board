@@ -1,0 +1,107 @@
+body {
+  margin: 0;
+  padding: 2rem;
+  font-family: Arial, sans-serif;
+  color: black;
+  background: white;
+}
+
+main {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.date-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.date-filter input {
+  padding: 0.5rem;
+  font: inherit;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.metric-card {
+  padding: 1.25rem;
+  background: #f3f4f6;
+  border-radius: 8px;
+}
+
+.metric-card h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.metric-card p {
+  margin: 0.75rem 0 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.chart-section {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: white;
+  border-radius: 8px;
+}
+
+.chart-section h2 {
+  margin-top: 0;
+}
+
+.chart-note {
+  color: #4b5563;
+  line-height: 1.5;
+}
+
+.chart-container {
+  position: relative;
+  height: 400px;
+}
+
+@media (max-width: 700px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  body {
+    padding: 1rem;
+  }
+
+  .metrics {
+    gap: 0.75rem;
+  }
+
+  .date-filter {
+    gap: 0.5rem;
+  }
+
+  .metric-card {
+    padding: 1rem;
+  }
+
+  .metric-card p {
+    font-size: 1.4rem;
+  }
+
+  .chart-section {
+    padding: 1rem;
+  }
+
+  .chart-container {
+    height: 300px;
+  }
+}
